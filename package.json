@@ -1,0 +1,27 @@
+{
+  "name": "hubspot-shopify-b2b-sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scheduled polling sync between HubSpot wholesale Companies and Shopify B2B Companies",
+  "type": "module",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "sync": "tsx src/index.ts",
+    "setup:hubspot-properties": "tsx scripts/setup-hubspot-properties.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.3",
+    "vitest": "^2.0.5"
+  }
+}
