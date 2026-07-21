@@ -81,12 +81,17 @@ Not wired up yet -- confirm which of these you want before deploying:
   pushes company-name changes to Shopify; `domain` is used purely as a HubSpot-side dedupe
   signal in Job 1, not synced onward.
 - **Country/state -> Shopify zone code mapping is a small hand-maintained table**
-  (`src/addressCodes.ts`), currently covering AU/US/CA/UK/NZ. Anything outside that table is
-  left unset (never guessed) and logged -- extend the table as new countries come up.
-- **"Flagged as a new wholesale application" (Job 1) isn't wired to a specific HubSpot
-  property.** The implemented condition is "Contact has no associated Company yet." If you
-  have a specific form/property that should also trigger intake for contacts that already
-  have a company, tell us the property name and we'll add the OR condition.
+  (`src/addressCodes.ts`), scoped to AU/NZ (this business's actual markets). Anything outside
+  that table is left unset (never guessed) and logged -- extend deliberately if a new country
+  comes online.
+- **"New wholesale application" (Job 1) is gated on an exact HubSpot form GUID.** A contact
+  only qualifies for intake if their most recent form conversion
+  (`recent_conversion_event_name`) is exactly `d927ae01-113f-4d1a-a80c-8254e17f8284` ("B2B
+  Application Form") -- matched by GUID, never by form name, since this portal has
+  near-duplicate/clone forms (a cloned copy of the real form, several Facebook lead ad
+  variants) that must not trigger intake. Override via `HUBSPOT_WHOLESALE_FORM_GUID` if the
+  form is ever recreated with a new GUID. A contact with no associated Company but a
+  non-matching (or missing) conversion is correctly skipped, not processed.
 - **Job 3's hourly Shopify-side drift check** currently compares company name and existence
   only (the fields confirmed as in-scope for reconciliation). Extending it to address/tax
   fields is possible once those are wired into the create/update paths too.

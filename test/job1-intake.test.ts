@@ -27,7 +27,7 @@ function contact(id: string, email?: string, company?: string): HubSpotContact {
 
 describe("runJob1Intake", () => {
   it("skips contacts that already have an associated company", async () => {
-    const contacts = { modifiedSince: vi.fn(async () => [contact("1", "a@acme.com", "Acme")]) };
+    const contacts = { wholesaleApplicationsModifiedSince: vi.fn(async () => [contact("1", "a@acme.com", "Acme")]) };
     const associations = {
       getAssociatedCompanyIds: vi.fn(async () => ["999"]),
       associateContactToCompany: vi.fn(),
@@ -47,7 +47,7 @@ describe("runJob1Intake", () => {
   });
 
   it("matches an existing company by domain (authoritative) without creating a new one", async () => {
-    const contacts = { modifiedSince: vi.fn(async () => [contact("1", "a@acme.com", "Acme")]) };
+    const contacts = { wholesaleApplicationsModifiedSince: vi.fn(async () => [contact("1", "a@acme.com", "Acme")]) };
     const associations = {
       getAssociatedCompanyIds: vi.fn(async () => []),
       associateContactToCompany: vi.fn(async () => {}),
@@ -74,7 +74,7 @@ describe("runJob1Intake", () => {
   });
 
   it("creates a new company and flags name_match_review when only a fuzzy name match exists", async () => {
-    const contacts = { modifiedSince: vi.fn(async () => [contact("1", "a@newco.com", "Acme Wholesale LLC")]) };
+    const contacts = { wholesaleApplicationsModifiedSince: vi.fn(async () => [contact("1", "a@newco.com", "Acme Wholesale LLC")]) };
     const associations = {
       getAssociatedCompanyIds: vi.fn(async () => []),
       associateContactToCompany: vi.fn(async () => {}),
@@ -104,7 +104,7 @@ describe("runJob1Intake", () => {
   });
 
   it("creates a plain new company when there is no domain or name match", async () => {
-    const contacts = { modifiedSince: vi.fn(async () => [contact("1", "a@brandnew.com", "Brand New Co")]) };
+    const contacts = { wholesaleApplicationsModifiedSince: vi.fn(async () => [contact("1", "a@brandnew.com", "Brand New Co")]) };
     const associations = {
       getAssociatedCompanyIds: vi.fn(async () => []),
       associateContactToCompany: vi.fn(async () => {}),
@@ -132,7 +132,7 @@ describe("runJob1Intake", () => {
   });
 
   it("never treats a free-mail domain (gmail.com) as an authoritative dedupe signal", async () => {
-    const contacts = { modifiedSince: vi.fn(async () => [contact("1", "a@gmail.com", "Acme")]) };
+    const contacts = { wholesaleApplicationsModifiedSince: vi.fn(async () => [contact("1", "a@gmail.com", "Acme")]) };
     const associations = {
       getAssociatedCompanyIds: vi.fn(async () => []),
       associateContactToCompany: vi.fn(async () => {}),
@@ -157,7 +157,7 @@ describe("runJob1Intake", () => {
   });
 
   it("does not advance the watermark when a contact errors, so retry covers it next cycle", async () => {
-    const contacts = { modifiedSince: vi.fn(async () => [contact("1", "a@acme.com", "Acme")]) };
+    const contacts = { wholesaleApplicationsModifiedSince: vi.fn(async () => [contact("1", "a@acme.com", "Acme")]) };
     const associations = {
       getAssociatedCompanyIds: vi.fn(async () => {
         throw new Error("HubSpot API down");
@@ -178,5 +178,25 @@ describe("runJob1Intake", () => {
     expect(summary.errors).toBe(1);
     expect(summary.watermarkAdvanced).toBe(false);
     expect(stateStore.save).not.toHaveBeenCalled();
+  });
+
+  it("queries HubSpot for the exact wholesale application form GUID, not a form name", async () => {
+    const contacts = { wholesaleApplicationsModifiedSince: vi.fn(async () => []) };
+    const associations = { getAssociatedCompanyIds: vi.fn(), associateContactToCompany: vi.fn() };
+    const companies = { findByDomain: vi.fn(), create: vi.fn(), update: vi.fn(), findCandidatesByNameToken: vi.fn() };
+
+    await runJob1Intake({
+      companies: companies as unknown as CompaniesApi,
+      contacts: contacts as unknown as ContactsApi,
+      associations: associations as unknown as AssociationsApi,
+      stateStore: fakeStateStore(),
+      logger: silentLogger(),
+      wholesaleFormGuid: "d927ae01-113f-4d1a-a80c-8254e17f8284",
+    });
+
+    expect(contacts.wholesaleApplicationsModifiedSince).toHaveBeenCalledWith(
+      expect.any(String),
+      "d927ae01-113f-4d1a-a80c-8254e17f8284",
+    );
   });
 });

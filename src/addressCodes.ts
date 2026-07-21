@@ -1,23 +1,12 @@
 /**
  * Shopify's CompanyAddressInput wants ISO country codes and region/zone codes; HubSpot's
- * default company/state/country properties are free text. This is a pragmatic mapping for
- * the countries/regions we know we'll see -- extend as new countries come up. Anything not
- * in the map is left unset (never guessed) and logged so ops can see it needs a manual fix
- * rather than silently sending Shopify a wrong or malformed code.
+ * default company/state/country properties are free text. Scoped to AU/NZ only -- this
+ * business's actual markets -- so anything else falls through to "log and leave unset"
+ * rather than being guessed or defaulted. Extend deliberately if a new market comes online.
  */
 export const COUNTRY_NAME_TO_CODE: Record<string, string> = {
-  "united states": "US",
-  "united states of america": "US",
-  usa: "US",
-  us: "US",
   australia: "AU",
   au: "AU",
-  "united kingdom": "GB",
-  uk: "GB",
-  "great britain": "GB",
-  gb: "GB",
-  canada: "CA",
-  ca: "CA",
   "new zealand": "NZ",
   nz: "NZ",
 };

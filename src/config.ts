@@ -26,6 +26,14 @@ export const config = {
       apiBaseUrl: optional("HUBSPOT_API_BASE_URL", "https://api.hubapi.com"),
     };
   },
+  // "B2B Application Form" (native HubSpot form). Job 1 only treats a contact as a new
+  // wholesale application if their most recent form conversion is this exact GUID -- this
+  // portal has near-duplicate/clone forms (a cloned copy, several Facebook lead ad variants)
+  // whose names could otherwise collide with the real one. Kept separate from `hubspot`
+  // above (which requires a live access token) so it's readable without credentials.
+  get wholesaleApplicationFormGuid() {
+    return optional("HUBSPOT_WHOLESALE_FORM_GUID", "d927ae01-113f-4d1a-a80c-8254e17f8284");
+  },
   get shopify() {
     return {
       storeDomain: required("SHOPIFY_STORE_DOMAIN"),

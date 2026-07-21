@@ -6,6 +6,7 @@ import { domainFromEmail, findBestNameMatch, significantTokens } from "../dedupe
 import { isFreeEmailDomain } from "../freemail.js";
 import type { FileStateStore } from "../state.js";
 import type { Logger } from "../logger.js";
+import { config } from "../config.js";
 
 const OVERLAP_BUFFER_MS = 2 * 60 * 1000;
 const INITIAL_LOOKBACK_MS = 24 * 60 * 60 * 1000;
@@ -29,16 +30,20 @@ export async function runJob1Intake(deps: {
   stateStore: FileStateStore;
   logger: Logger;
   now?: () => Date;
+  /** Defaults to config.wholesaleApplicationFormGuid ("B2B Application Form"). Overridable
+   *  for tests -- never match by form name, only this exact GUID (see contacts.ts). */
+  wholesaleFormGuid?: string;
 }): Promise<Job1Summary> {
   const { companies, contacts, associations, stateStore, logger } = deps;
   const now = deps.now ?? (() => new Date());
+  const wholesaleFormGuid = deps.wholesaleFormGuid ?? config.wholesaleApplicationFormGuid;
   const runStartedAt = now();
 
   const state = await stateStore.load();
   const watermark = state.job1Watermark ?? new Date(runStartedAt.getTime() - INITIAL_LOOKBACK_MS).toISOString();
 
-  const candidateContacts = await contacts.modifiedSince(watermark);
-  logger.info("job1_started", { watermark, candidateContactCount: candidateContacts.length });
+  const candidateContacts = await contacts.wholesaleApplicationsModifiedSince(watermark, wholesaleFormGuid);
+  logger.info("job1_started", { watermark, wholesaleFormGuid, candidateContactCount: candidateContacts.length });
 
   const summary: Job1Summary = {
     processed: 0,
